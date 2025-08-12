@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preguntado Argentino - 100 Preguntas</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(180deg,#071021,#0a1a2b);
+    color: #fff;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    background: #0b1220;
+    width: 100%;
+    padding: 20px 0;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.7);
+  }
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 700px;
+    padding: 20px;
+  }
+  .card {
+    background: #0f1724;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.5);
+  }
+  h1, h2 {
+    margin: 0 0 15px 0;
+  }
+  #question {
+    font-size: 1.3rem;
+    margin-bottom: 20px;
+  }
+  #answers {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 15px;
+  }
+  button.answer {
+    background: #ffb86b;
+    color: #071021;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    text-align: left;
+  }
+  button.answer:hover:not(:disabled) {
+    background: #ffa94d;
+  }
+  button.correct {
+    background-color: #28a745 !important;
+    color: white !important;
+    cursor: default;
+  }
+  button.incorrect {
+    background-color: #dc3545 !important;
+    color: white !important;
+    cursor: default;
+  }
+  #feedback {
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    min-height: 1.5em;
+  }
+  #score {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+  }
+  #next-btn, #start-btn, #restart-btn {
+    padding: 12px 25px;
+    font-weight: bold;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    background-color: #3498db;
+    color: white;
+    transition: background-color 0.3s ease;
+  }
+  #next-btn:hover, #start-btn:hover, #restart-btn:hover {
+    background-color: #2980b9;
+  }
+  #start-btn, #restart-btn {
+    display: block;
+    margin: 0 auto;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Preguntado Argentino - 100 Preguntas</h1>
+</header>
+<main>
+  <div class="card">
+    <div id="start-screen">
+      <p>Presioná el botón para comenzar la partida con 10 preguntas aleatorias.</p>
+      <button id="start-btn">Comenzar</button>
+    </div>
+
+    <div id="game-screen" style="display:none;">
+      <h2 id="question">Pregunta</h2>
+      <div id="answers"></div>
+      <div id="feedback"></div>
+      <div id="score">Puntaje: 0 / 10</div>
+      <button id="next-btn" style="display:none;">Siguiente</button>
+    </div>
+
+    <div id="end-screen" style="display:none; text-align:center;">
+      <h2>¡Juego terminado!</h2>
+      <p id="final-score"></p>
+      <button id="restart-btn">Jugar de nuevo</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Banco de 100 preguntas reales, con una única respuesta correcta
+  const bancoPreguntas = [
+    { pregunta: "¿Cuál es la capital de Argentina?", opciones: ["Córdoba", "Buenos Aires", "Rosario", "La Plata"], correcta: 1 },
+    { pregunta: "¿En qué provincia está la Quebrada de Humahuaca?", opciones: ["Jujuy", "Salta", "Mendoza", "San Juan"], correcta: 0 },
+    { pregunta: "¿Cuál es la bebida tradicional argentina?", opciones: ["Cerveza", "Mate", "Fernet", "Vino"], correcta: 1 },
+    { pregunta: "¿Qué equipo ganó más Copas Libertadores?", opciones: ["River Plate", "Independiente", "Boca Juniors", "Racing Club"], correcta: 1 },
+    { pregunta: "¿Quién fue el creador del tango 'La Cumparsita'?", opciones: ["Astor Piazzolla", "Carlos Gardel", "Gerardo Matos Rodríguez", "Aníbal Troilo"], correcta: 2 },
+    { pregunta: "¿Cuál es la montaña más alta de Argentina?", opciones: ["Aconcagua", "Fitz Roy", "Lanín", "Tronador"], correcta: 0 },
+    { pregunta: "¿En qué año se declaró la independencia argentina?", opciones: ["1810", "1816", "1820", "1853"], correcta: 1 },
+    { pregunta: "¿Cuál es la provincia más grande de Argentina?", opciones: ["Buenos Aires", "Santa Cruz", "Chubut", "Córdoba"], correcta: 1 },
+    { pregunta: "¿Quién fue el 'Che' Guevara?", opciones: ["Un político", "Un revolucionario", "Un cantante", "Un futbolista"], correcta: 1 },
+    { pregunta: "¿Cuál es el río más largo de Argentina?", opciones: ["Paraná", "Uruguay", "Colorado", "Salado"], correcta: 0 },
+    { pregunta: "¿En qué ciudad está el Obelisco?", opciones: ["La Plata", "Buenos Aires", "Rosario", "Córdoba"], correcta: 1 },
+    { pregunta: "¿Qué cantante es famoso por el tema 'Zamba para olvidar'?", opciones: ["Mercedes Sosa", "Atahualpa Yupanqui", "Charly García", "Fito Páez"], correcta: 0 },
+    { pregunta: "¿Cuál es el plato típico argentino?", opciones: ["Asado", "Paella", "Pizza", "Tacos"], correcta: 0 },
+    { pregunta: "¿Quién fue el primer presidente de Argentina?", opciones: ["Bernardino Rivadavia", "Domingo Sarmiento", "Bartolomé Mitre", "Juan Perón"], correcta: 0 },
+    { pregunta: "¿Qué poeta escribió el Martín Fierro?", opciones: ["José Hernández", "Leopoldo Lugones", "Jorge Luis Borges", "Alfonsina Storni"], correcta: 0 },
+    { pregunta: "¿Qué instrumento es típico del tango?", opciones: ["Bandoneón", "Guitarra", "Piano", "Violín"], correcta: 0 },
+    { pregunta: "¿Dónde queda el glaciar Perito Moreno?", opciones: ["Santa Cruz", "Chubut", "Neuquén", "Río Negro"], correcta: 0 },
+    { pregunta: "¿Qué fiesta popular se celebra en Gualeguaychú?", opciones: ["Carnaval", "Fiesta Nacional de la Vendimia", "Fiesta de la Cerveza", "Fiesta de la Pachamama"], correcta: 0 },
+    { pregunta: "¿Cuál es el deporte nacional de Argentina?", opciones: ["Fútbol", "Pato", "Rugby", "Básquet"], correcta: 1 },
+    { pregunta: "¿Qué famoso jugador de fútbol argentino es conocido como 'El Diego'?", opciones: ["Lionel Messi", "Diego Maradona", "Javier Mascherano", "Sergio Agüero"], correcta: 1 },
+    { pregunta: "¿Cuál es la moneda oficial de Argentina?", opciones: ["Peso argentino", "Dólar", "Euro", "Real"], correcta: 0 },
+    { pregunta: "¿Quién pintó el mural 'Ejercicio Plástico'?", opciones: ["Antonio Berni", "Xul Solar", "Bernardo Bellotto", "Raúl Soldi"], correcta: 0 },
+    { pregunta: "¿En qué año se creó la bandera argentina?", opciones: ["1812", "1816", "1820", "1853"], correcta: 0 },
+    { pregunta: "¿Qué río forma frontera entre Argentina y Uruguay?", opciones: ["Río de la Plata", "Río Uruguay", "Río Paraná", "Río Pilcomayo"], correcta: 1 },
+    { pregunta: "¿Cuál es la flor nacional de Argentina?", opciones: ["Ceibo", "Rosa", "Margarita", "Lirio"], correcta: 0 },
+    { pregunta: "¿Quién escribió 'El Aleph'?", opciones: ["Jorge Luis Borges", "Julio Cortázar", "Adolfo Bioy Casares", "Manuel Puig"], correcta: 0 },
+    { pregunta: "¿Cuál es el lago más grande de Argentina?", opciones: ["Lago Buenos Aires", "Lago Nahuel Huapi", "Lago Argentino", "Lago Puelo"], correcta: 0 },
+    { pregunta: "¿Qué poeta argentina es famosa por su poesía y feminismo?", opciones: ["Alfonsina Storni", "Juana Manuela Gorriti", "Silvina Ocampo", "Alejandra Pizarnik"], correcta: 0 },
+    { pregunta: "¿Cuál es la principal lengua indígena en Argentina?", opciones: ["Quechua", "Guaraní", "Mapudungun", "Aymara"], correcta: 1 },
+    { pregunta: "¿Cuál es la ciudad más austral de Argentina?", opciones: ["Ushuaia", "Río Gallegos", "Comodoro Rivadavia", "El Calafate"], correcta: 0 },
+    { pregunta: "¿Qué inventó el argentino László Bíró?", opciones: ["La birome (bolígrafo)", "La radio", "El submarino", "El avión"], correcta: 0 },
+    { pregunta: "¿Cuál es el género musical típico de la región del litoral?", opciones: ["Chamamé", "Tango", "Cumbia", "Folklore"], correcta: 0 },
+    { pregunta: "¿En qué ciudad se encuentra el Teatro Colón?", opciones: ["Buenos Aires", "Córdoba", "Rosario", "Mendoza"], correcta: 0 },
+    { pregunta: "¿Cuál es la montaña emblemática para el montañismo en Argentina?", opciones: ["Cerro Fitz Roy", "Cerro Tronador", "Cerro Lanín", "Cerro Catedral"], correcta: 0 },
+    { pregunta: "¿Quién fue Eva Perón?", opciones: ["Primera dama y activista social", "Cantante", "Deportista", "Escritora"], correcta: 0 },
+    { pregunta: "¿Cuál es la danza tradicional de la provincia de Tucumán?", opciones: ["Zamba", "Chacarera", "Gato", "Malambo"], correcta: 1 },
+    { pregunta: "¿Qué escritor argentino ganó el Premio Nobel de Literatura?", opciones: ["Ninguno", "Jorge Luis Borges", "Julio Cortázar", "Adolfo Bioy Casares"], correcta: 0 },
+    { pregunta: "¿Cuál es la capital de la provincia de Mendoza?", opciones: ["Mendoza", "San Rafael", "Godoy Cruz", "Luján de Cuyo"], correcta: 0 },
+    { pregunta: "¿Qué significa \"gaucho\"?", opciones: ["Campesino de la Pampa", "Ciudadano", "Soldado", "Político"], correcta: 0 },
+    { pregunta: "¿Cuál es la principal industria de la provincia de Neuquén?", opciones: ["Petróleo y gas", "Agricultura", "Turismo", "Pesca"], correcta: 0 },
+    { pregunta: "¿Qué famoso premio entrega la Academia Argentina de Letras?", opciones: ["Premio Nacional de Literatura", "Premio Cervantes", "Premio Alfaguara", "Premio Planeta"], correcta: 0 },
+    { pregunta: "¿Cuál es la bebida alcohólica típica con fernet?", opciones: ["Coca-Cola", "Cerveza", "Vino", "Agua"], correcta: 0 },
+    { pregunta: "¿Qué ciudad argentina es conocida como 'La Docta'?", opciones: ["Córdoba", "Rosario", "La Plata", "Mendoza"], correcta: 0 },
+    { pregunta: "¿Quién fue Carlos Gardel?", opciones: ["Cantante de tango", "Escritor", "Político", "Pintor"], correcta: 0 },
+    { pregunta: "¿Cuál es la principal actividad económica de la provincia de Santa Cruz?", opciones: ["Minería", "Agricultura", "Pesca", "Turismo"], correcta: 0 },
+    { pregunta: "¿Cuál es el principal puerto de Argentina?", opciones: ["Puerto Buenos Aires", "Puerto Rosario", "Puerto Bahía Blanca", "Puerto Mar del Plata"], correcta: 0 },
+    { pregunta: "¿Qué significa la palabra \"mate\"?", opciones: ["Recipiente y bebida tradicional", "Flor", "Comida", "Baile"], correcta: 0 },
+    { pregunta: "¿Cuál es la fiesta tradicional del Carnaval en Argentina?", opciones: ["Carnaval de Gualeguaychú", "Carnaval de Barranquilla", "Carnaval de Río", "Carnaval de Montevideo"], correcta: 0 },
+    { pregunta: "¿Cuál es la cadena montañosa que forma la frontera oeste de Argentina?", opciones: ["Los Andes", "Las Sierras", "Los Pirineos", "Los Alpes"], correcta: 0 },
+    { pregunta: "¿En qué ciudad argentina se fundó la Universidad Nacional de Córdoba?", opciones: ["Córdoba", "Buenos Aires", "Rosario", "Mendoza"], correcta: 0 },
+    { pregunta: "¿Cuál es el animal nacional de Argentina?", opciones: ["Hornero", "Cóndor", "Puma", "Carpincho"], correcta: 0 },
+    { pregunta: "¿Quién fue Juan Manuel de Rosas?", opciones: ["Gobernador y caudillo", "Presidente", "Escritor", "Músico"], correcta: 0 },
+    { pregunta: "¿Cuál es la festividad religiosa más importante en Argentina?", opciones: ["Fiesta de la Virgen de Luján", "Navidad", "Semana Santa", "Pascua"], correcta: 0 },
+    { pregunta: "¿Qué escritor argentino es famoso por el libro \"Rayuela\"?", opciones: ["Julio Cortázar", "Jorge Luis Borges", "Adolfo Bioy Casares", "Manuel Puig"], correcta: 0 },
+    { pregunta: "¿Cuál es la bebida no alcohólica más consumida en Argentina?", opciones: ["Mate", "Café", "Té", "Agua"], correcta: 0 },
+    { pregunta: "¿Cuál es el equipo de fútbol con más títulos en Argentina?", opciones: ["River Plate", "Boca Juniors", "Independiente", "Racing Club"], correcta: 0 },
+    { pregunta: "¿Qué pintor argentino es famoso por sus pinturas abstractas?", opciones: ["Xul Solar", "Antonio Berni", "Raúl Soldi", "Cándido López"], correcta: 0 },
+    { pregunta: "¿En qué provincia se encuentra el Parque Nacional Iguazú?", opciones: ["Misiones", "Corrientes", "Chaco", "Formosa"], correcta: 0 },
+    { pregunta: "¿Cuál es la moneda oficial de Argentina?", opciones: ["Peso argentino", "Dólar estadounidense", "Euro", "Real"], correcta: 0 },
+    { pregunta: "¿Qué escritor argentino es famoso por sus cuentos de realismo mágico?", opciones: ["Jorge Luis Borges", "Julio Cortázar", "Manuel Puig", "Adolfo Bioy Casares"], correcta: 1 },
+    { pregunta: "¿En qué provincia argentina se celebra la Fiesta Nacional de la Vendimia?", opciones: ["Mendoza", "San Juan", "La Rioja", "Salta"], correcta: 0 },
+    { pregunta: "¿Qué es un asado?", opciones: ["Parrillada de carne", "Bebida", "Baile típico", "Canción"], correcta: 0 },
+    { pregunta: "¿Qué significa la palabra \"chamamé\"?", opciones: ["Género musical", "Comida", "Bebida", "Baile"], correcta: 0 },
+    { pregunta: "¿Qué río divide Argentina y Chile?", opciones: ["Río Pilcomayo", "Río Paraná", "Río Bío Bío", "Río Futaleufú"], correcta: 3 },
+    { pregunta: "¿Cuál es la comida típica de la Patagonia?", opciones: ["Cordero al asador", "Empanadas", "Pizza", "Milanesa"], correcta: 0 },
+    { pregunta: "¿Cuál es la calle más famosa de Buenos Aires?", opciones: ["Avenida Corrientes", "Calle Florida", "Avenida 9 de Julio", "Avenida Santa Fe"], correcta: 2 },
+    { pregunta: "¿Quién fue Manuel Belgrano?", opciones: ["Creador de la bandera argentina", "Primer presidente", "Escritor", "Pintor"], correcta: 0 },
+    { pregunta: "¿Cuál es el principal aeropuerto internacional de Argentina?", opciones: ["Aeropuerto de Ezeiza", "Aeroparque Jorge Newbery", "Aeropuerto de Córdoba", "Aeropuerto de Mendoza"], correcta: 0 },
+    { pregunta: "¿Qué ciudad es conocida como la 'Capital Nacional del Tango'?", opciones: ["Buenos Aires", "Rosario", "Mar del Plata", "La Plata"], correcta: 0 },
+    { pregunta: "¿Qué significa la palabra \"pampa\"?", opciones: ["Llanura extensa", "Montaña", "Río", "Ciudad"], correcta: 0 },
+    { pregunta: "¿Qué animal representa a la Argentina en el escudo nacional?", opciones: ["Cóndor", "Jaguar", "León", "Águila"], correcta: 0 },
+    { pregunta: "¿Cuál es el estilo musical de Gustavo Cerati?", opciones: ["Rock", "Folklore", "Tango", "Cumbia"], correcta: 0 },
+    { pregunta: "¿En qué año ganó Argentina su primera Copa Mundial de Fútbol?", opciones: ["1978", "1986", "1930", "1962"], correcta: 0 },
+    { pregunta: "¿Qué bebida alcohólica se mezcla tradicionalmente con cola en Argentina?", opciones: ["Fernet", "Whisky", "Vodka", "Ginebra"], correcta: 0 },
+    { pregunta: "¿Qué es un 'malón' en la historia argentina?", opciones: ["Ataque indígena", "Fiesta tradicional", "Comida típica", "Baile folklórico"], correcta: 0 },
+    { pregunta: "¿Quién fue Jorge Luis Borges?", opciones: ["Escritor y poeta", "Cantante", "Político", "Pintor"], correcta: 0 },
+    { pregunta: "¿Cuál es la bebida típica de la provincia de Misiones?", opciones: ["Yerba mate", "Vino", "Cerveza", "Fernet"], correcta: 0 },
+    { pregunta: "¿Cuál es la principal característica del Malbec argentino?", opciones: ["Vino tinto", "Vino blanco", "Vino espumoso", "Vino rosado"], correcta: 0 },
+    { pregunta: "¿Qué es la 'Chacarera'?", opciones: ["Baile tradicional", "Comida", "Instrumento musical", "Canción"], correcta: 0 },
+    { pregunta: "¿Qué provincia es famosa por la producción de aceitunas y aceite de oliva?", opciones: ["Mendoza", "Salta", "Chaco", "Corrientes"], correcta: 0 },
+    { pregunta: "¿Cuál es la fiesta nacional de la música folclórica en Argentina?", opciones: ["Cosquín", "Gualeguaychú", "Carnaval", "Vendimia"], correcta: 0 },
+    { pregunta: "¿Cuál es el nombre de la gran llanura central argentina?", opciones: ["La Pampa", "El Chaco", "La Patagonia", "El Litoral"], correcta: 0 },
+    { pregunta: "¿Quién es Lionel Messi?", opciones: ["Futbolista argentino", "Cantante", "Escritor", "Actor"], correcta: 0 },
+    { pregunta: "¿Cuál es el lago glaciar más grande de Argentina?", opciones: ["Lago Argentino", "Lago Nahuel Huapi", "Lago Buenos Aires", "Lago San Martín"], correcta: 0 },
+    { pregunta: "¿Cuál es la fiesta más importante en la provincia de Salta?", opciones: ["Fiesta Nacional de la Pachamama", "Fiesta de la Vendimia", "Carnaval", "Semana Santa"], correcta: 0 },
+    { pregunta: "¿Qué es un 'choripán'?", opciones: ["Sándwich de chorizo", "Bebida", "Baile", "Instrumento"], correcta: 0 },
+    { pregunta: "¿Qué provincia argentina es conocida por su producción de vino?", opciones: ["Mendoza", "Misiones", "Chaco", "Formosa"], correcta: 0 },
+    { pregunta: "¿Quién fue Carlos Saúl Menem?", opciones: ["Ex presidente de Argentina", "Escritor", "Cantante", "Deportista"], correcta: 0 },
+    { pregunta: "¿Qué significa 'Pato', el deporte nacional argentino?", opciones: ["Deporte con pelota y caballos", "Baile", "Comida típica", "Canción"], correcta: 0 },
+    { pregunta: "¿Qué ciudad es conocida como la 'Capital Nacional del Surf'?", opciones: ["Mar del Plata", "Rosario", "Buenos Aires", "Puerto Madryn"], correcta: 0 },
+    { pregunta: "¿Cuál es el parque nacional más antiguo de Argentina?", opciones: ["Parque Nacional Nahuel Huapi", "Parque Nacional Los Glaciares", "Parque Nacional Iguazú", "Parque Nacional Talampaya"], correcta: 0 },
+    { pregunta: "¿Qué ciudad argentina es famosa por su carnaval colorido?", opciones: ["Gualeguaychú", "Buenos Aires", "Rosario", "Mendoza"], correcta: 0 },
+    { pregunta: "¿Cuál es la danza tradicional de la provincia de Santiago del Estero?", opciones: ["Chacarera", "Malambo", "Zamba", "Gato"], correcta: 0 },
+    { pregunta: "¿Qué es el 'Choripán'?", opciones: ["Un sándwich de chorizo", "Un baile", "Una bebida", "Una canción"], correcta: 0 },
+    { pregunta: "¿Quién fue Domingo Faustino Sarmiento?", opciones: ["Presidente y educador", "Poeta", "Cantante", "Pintor"], correcta: 0 },
+    { pregunta: "¿Cuál es la bebida tradicional durante el mate?", opciones: ["Agua caliente", "Café", "Té", "Leche"], correcta: 0 },
+    { pregunta: "¿Cuál es la festividad religiosa que se celebra en Luján?", opciones: ["Fiesta de la Virgen de Luján", "Navidad", "Semana Santa", "Día de los Muertos"], correcta: 0 },
+    { pregunta: "¿Qué instrumento se asocia con la música folclórica argentina?", opciones: ["Guitarra", "Piano", "Violín", "Flauta"], correcta: 0 },
+    { pregunta: "¿Cuál es el nombre del himno nacional argentino?", opciones: ["Himno Nacional Argentino", "La Marcha de San Lorenzo", "El Himno de la Alegría", "La Cumparsita"], correcta: 0 },
+    { pregunta: "¿Qué jugador argentino ganó el Balón de Oro en varias ocasiones?", opciones: ["Lionel Messi", "Diego Maradona", "Gabriel Batistuta", "Juan Román Riquelme"], correcta: 0 },
+    { pregunta: "¿Cuál es la calle más ancha del mundo, ubicada en Buenos Aires?", opciones: ["Avenida 9 de Julio", "Avenida Corrientes", "Avenida Santa Fe", "Calle Florida"], correcta: 0 },
+    { pregunta: "¿Quién fue René Favaloro?", opciones: ["Médico y cirujano argentino", "Futbolista", "Escritor", "Cantante"], correcta: 0 },
+    { pregunta: "¿Qué es un 'asado' en la cultura argentina?", opciones: ["Parrillada de carne", "Baile", "Canción", "Bebida"], correcta: 0 },
+    { pregunta: "¿Cuál es la reserva natural de aves más grande de Argentina?", opciones: ["Esteros del Iberá", "Parque Nacional Iguazú", "Parque Nacional Los Glaciares", "Parque Nacional Talampaya"], correcta: 0 },
+    { pregunta: "¿Qué escritor argentino es conocido por cuentos fantásticos?", opciones: ["Jorge Luis Borges", "Julio Cortázar", "Adolfo Bioy Casares", "Manuel Puig"], correcta: 0 },
+    { pregunta: "¿Qué ciudad argentina es famosa por su carnaval?", opciones: ["Gualeguaychú", "Buenos Aires", "Rosario", "Mendoza"], correcta: 0 },
+    { pregunta: "¿Qué provincia argentina es la mayor productora de soja?", opciones: ["Buenos Aires", "Santa Fe", "Córdoba", "Chaco"], correcta: 0 },
+    { pregunta: "¿Cuál es el nombre del baile tradicional argentino que se baila en pareja?", opciones: ["Tango", "Chacarera", "Zamba", "Malambo"], correcta: 0 },
+    { pregunta: "¿Qué significa la palabra 'gaucho'?", opciones: ["Campesino de la Pampa", "Ciudadano", "Soldado", "Político"], correcta: 0 },
+    { pregunta: "¿Cuál es la capital de la provincia de Tucumán?", opciones: ["San Miguel de Tucumán", "Tafí Viejo", "Concepción", "Yerba Buena"], correcta: 0 },
+    { pregunta: "¿Cuál es la bebida alcohólica que se mezcla con cola y es muy popular en Argentina?", opciones: ["Fernet", "Vodka", "Whisky", "Ginebra"], correcta: 0 },
+    { pregunta: "¿Cuál es la montaña emblemática para los escaladores en la Patagonia?", opciones: ["Cerro Fitz Roy", "Cerro Catedral", "Cerro Lanín", "Cerro Tronador"], correcta: 0 },
+    { pregunta: "¿Qué es la 'Pachamama' en la cultura argentina?", opciones: ["Madre Tierra", "Baile", "Comida", "Canción"], correcta: 0 },
+    { pregunta: "¿Quién fue Julio Cortázar?", opciones: ["Escritor argentino", "Pintor", "Músico", "Político"], correcta: 0 },
+    { pregunta: "¿Cuál es el principal aeropuerto de Buenos Aires?", opciones: ["Aeropuerto Internacional Ministro Pistarini (Ezeiza)", "Aeroparque Jorge Newbery", "Aeropuerto de Córdoba", "Aeropuerto de Mendoza"], correcta: 0 },
+    { pregunta: "¿Qué ciudad es conocida como 'La Perla del Oeste'?", opciones: ["Córdoba", "Rosario", "La Plata", "Mendoza"], correcta: 0 }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const endScreen = document.getElementById('end-screen');
+  const questionEl = document.getElementById('question');
+  const answersEl = document.getElementById('answers');
+  const feedbackEl = document.getElementById('feedback');
+  const scoreEl = document.getElementById('score');
+  const nextBtn = document.getElementById('next-btn');
+  const startBtn = document.getElementById('start-btn');
+  const finalScoreEl = document.getElementById('final-score');
+  const restartBtn = document.getElementById('restart-btn');
+
+  let preguntasPartida = [];
+  let indicePregunta = 0;
+  let puntaje = 0;
+  let answered = false;
+
+  startBtn.onclick = iniciarJuego;
+  nextBtn.onclick = siguientePregunta;
+  restartBtn.onclick = iniciarJuego;
+
+  function iniciarJuego() {
+    preguntasPartida = mezclarArray([...bancoPreguntas]).slice(0, 10);
+    indicePregunta = 0;
+    puntaje = 0;
+    answered = false;
+    startScreen.style.display = 'none';
+    endScreen.style.display = 'none';
+    gameScreen.style.display = 'block';
+    scoreEl.textContent = `Puntaje: ${puntaje} / 10`;
+    mostrarPregunta();
+    nextBtn.style.display = 'none';
+    feedbackEl.textContent = '';
+  }
+
+  function mostrarPregunta() {
+    answered = false;
+    const preguntaActual = preguntasPartida[indicePregunta];
+    questionEl.textContent = `Pregunta ${indicePregunta + 1}: ${preguntaActual.pregunta}`;
+    answersEl.innerHTML = '';
+
+    // Mezclar opciones para cada pregunta
+    const opcionesMezcladas = mezclarArray(preguntaActual.opciones.map((op, i) => ({ texto: op, indice: i })));
+
+    opcionesMezcladas.forEach(opcion => {
+      const btn = document.createElement('button');
+      btn.className = 'answer';
+      btn.textContent = opcion.texto;
+      btn.disabled = false;
+      btn.onclick = () => seleccionarRespuesta(opcion.indice, btn);
+      answersEl.appendChild(btn);
+    });
+
+    feedbackEl.textContent = '';
+    nextBtn.style.display = 'none';
+  }
+
+  function seleccionarRespuesta(indiceSeleccionado, boton) {
+    if (answered) return;
+    answered = true;
+
+    const correcta = preguntasPartida[indicePregunta].correcta;
+    const botones = answersEl.querySelectorAll('button');
+
+    // Deshabilitar todos los botones
+    botones.forEach(b => b.disabled = true);
+
+    // Mostrar feedback
+    if (indiceSeleccionado === correcta) {
+      boton.classList.add('correct');
+      feedbackEl.textContent = '✅ ¡Correcto!';
+      puntaje++;
+    } else {
+      boton.classList.add('incorrect');
+      // Marcar correcta
+      botones.forEach(b => {
+        if (b.textContent === preguntasPartida[indicePregunta].opciones[correcta]) {
+          b.classList.add('correct');
+        }
+      });
+      feedbackEl.textContent = `❌ Incorrecto. La respuesta correcta es: ${preguntasPartida[indicePregunta].opciones[correcta]}`;
+    }
+    scoreEl.textContent = `Puntaje: ${puntaje} / 10`;
+    nextBtn.style.display = 'inline-block';
+  }
+
+  function siguientePregunta() {
+    indicePregunta++;
+    if (indicePregunta < preguntasPartida.length) {
+      mostrarPregunta();
+      nextBtn.style.display = 'none';
+      feedbackEl.textContent = '';
+    } else {
+      terminarJuego();
+    }
+  }
+
+  function terminarJuego() {
+    gameScreen.style.display = 'none';
+    endScreen.style.display = 'block';
+    finalScoreEl.textContent = `Terminaste con un puntaje de ${puntaje} de 10.`;
+  }
+
+  function mezclarArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
+</script>
+</body>
+</html>
